@@ -4,12 +4,16 @@ import axios from "axios";
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import config from "../config";
+import { useSelector } from "react-redux";
+import { lightTheme, darkTheme } from "../utils/theme";
 
 const labelStyles = { mb: 1, mt: 2, fontSize: "24px", fontWeight: "bold" };
 
 const BlogDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const isDark = useSelector((state) => state.theme.isDarkmode);
+  const theme = isDark ? darkTheme : lightTheme;
 
   const [inputs, setInputs] = useState({ title: "", description: "" });
   const [blog, setBlog] = useState(null);
@@ -21,15 +25,18 @@ const BlogDetail = () => {
     }));
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const fetchDetails = useCallback(async () => {
     try {
       const res = await axios.get(`${config.BASE_URL}/api/blogs/${id}`);
       const data = res.data;
+
+      // ✅ Use correct field from backend (handle desc vs description)
+      const fetchedDesc = data.blog.description || data.blog.desc || "";
+
       setBlog(data.blog);
       setInputs({
         title: data.blog.title || "",
-        description: data.blog.description || "",
+        description: fetchedDesc,
       });
     } catch (err) {
       console.error("Failed to fetch blog details:", err);
@@ -42,9 +49,10 @@ const BlogDetail = () => {
 
   const sendRequest = async () => {
     try {
+      // ✅ Make sure backend receives correct key
       const res = await axios.put(`${config.BASE_URL}/api/blogs/update/${id}`, {
         title: inputs.title,
-        description: inputs.description,
+        desc: inputs.description, // send as `desc` since backend expects this
       });
       return res.data;
     } catch (err) {
@@ -54,60 +62,124 @@ const BlogDetail = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    sendRequest()
-      .then((data) => {
-        console.log("Blog updated:", data);
-        navigate("/myBlogs/");
-      });
+    sendRequest().then((data) => {
+      console.log("Blog updated:", data);
+      navigate("/myBlogs/");
+    });
   };
 
   return (
-    <div>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: theme.gradient,
+        padding: "20px",
+      }}
+    >
       {blog ? (
         <form onSubmit={handleSubmit}>
           <Box
             border={3}
-            borderColor="linear-gradient(90deg, rgba(58,75,180,1) 2%, rgba(116,49,110,1) 36%, rgba(2,0,161,1) 73%, rgba(69,92,252,1) 100%)"
+            borderColor={theme.primary}
             borderRadius={10}
-            boxShadow="10px 10px 20px #ccc"
+            boxShadow={theme.shadow}
             padding={3}
             margin={"auto"}
             marginTop={3}
             display="flex"
             flexDirection={"column"}
             width={"80%"}
+            sx={{
+              background: theme.backdrop,
+              color: theme.text,
+            }}
           >
             <Typography
               fontWeight={"bold"}
               padding={3}
-              color="grey"
+              color={theme.text}
               variant="h2"
               textAlign={"center"}
+              sx={{
+                background: isDark ? theme.gradientPrimary : "none",
+                backgroundClip: isDark ? "text" : "unset",
+                WebkitBackgroundClip: isDark ? "text" : "unset",
+                WebkitTextFillColor: isDark ? "transparent" : "unset",
+              }}
             >
               Update Blog
             </Typography>
-            <InputLabel sx={labelStyles}>Title</InputLabel>
+
+            {/* Title */}
+            <InputLabel sx={{ ...labelStyles, color: theme.primary }}>
+              Title
+            </InputLabel>
             <TextField
               name="title"
               onChange={handleChange}
               value={inputs.title}
-              margin="auto"
+              margin="normal"
               variant="outlined"
               required
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  "& fieldset": {
+                    borderColor: theme.border,
+                  },
+                  "&:hover fieldset": {
+                    borderColor: theme.primary,
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: theme.primary,
+                  },
+                },
+                "& .MuiInputBase-input": {
+                  color: theme.text,
+                },
+              }}
             />
-            <InputLabel sx={labelStyles}>Description</InputLabel>
+
+            {/* Description */}
+            <InputLabel sx={{ ...labelStyles, color: theme.primary }}>
+              Description
+            </InputLabel>
             <TextField
               name="description"
               onChange={handleChange}
               value={inputs.description}
-              margin="auto"
+              margin="normal"
               variant="outlined"
               multiline
               rows={4}
               required
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  "& fieldset": {
+                    borderColor: theme.border,
+                  },
+                  "&:hover fieldset": {
+                    borderColor: theme.primary,
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: theme.primary,
+                  },
+                },
+                "& .MuiInputBase-input": {
+                  color: theme.text,
+                },
+              }}
             />
+
+            {/* Submit */}
             <Button
-              sx={{ mt: 2, borderRadius: 4 }}
+              sx={{
+                mt: 2,
+                borderRadius: 4,
+                background: theme.gradientPrimary,
+                "&:hover": {
+                  background: theme.gradientSecondary,
+                },
+              }}
               variant="contained"
               color="warning"
               type="submit"
@@ -117,7 +189,12 @@ const BlogDetail = () => {
           </Box>
         </form>
       ) : (
-        <Typography textAlign="center" mt={5} variant="h5">
+        <Typography
+          textAlign="center"
+          mt={5}
+          variant="h5"
+          sx={{ color: theme.text }}
+        >
           Loading blog details...
         </Typography>
       )}

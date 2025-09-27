@@ -6,13 +6,14 @@ const User = require("../model/User");
 const getAllBlogs = async(req,res,next) =>{
     let blogs;
     try{
-        blogs = await Blog.find();
+        blogs = await Blog.find().populate('user');
     }catch(e){
         console.log(e);
+        return res.status(500).json({message: "Internal server error"});
     }
 
     if(!blogs){
-        return res.status(404).json({message : " No blogs found"});
+        return res.status(404).json({message : "No blogs found"});
     }
 
     return res.status(200).json({blogs});
@@ -61,22 +62,17 @@ const addBlog = async(req,res,next) =>{
     try {
         existingUser = await User.findById(user);
     } catch (e) {
-        return console.log(e);
+        console.log(e);
+        return res.status(500).json({message: "Internal server error"});
     }
-        if(!existingUser){
-        return res.status(400).json({message: " Unautorized"});
+    
+    if(!existingUser){
+        return res.status(400).json({message: "Unauthorized"});
     }
-
 
     const blog = new Blog({
         title ,desc , img , user, date: currentDate
     });
-
-    try {
-      await  blog.save();
-    } catch (e) {
-       return console.log(e);
-    }
 
     try {
         const session = await mongoose.startSession();
@@ -84,11 +80,12 @@ const addBlog = async(req,res,next) =>{
         await blog.save(session);
         existingUser.blogs.push(blog);
         await existingUser.save(session);
-        session.commitTransaction();
-      } catch (err) {
+        await session.commitTransaction();
+    } catch (err) {
         console.log(err);
-        return res.status(500).json({ message: err });
-      }
+        return res.status(500).json({ message: "Failed to create blog" });
+    }
+    
     return res.status(200).json({blog});
 }
 
@@ -99,16 +96,14 @@ const updateBlog = async(req,res,next) => {
     let blog;
 
     try {
-         blog = await Blog.findByIdAndUpdate(blogId , {
-            title,
-            desc
-        });
+         blog = await Blog.findByIdAndUpdate(blogId , {title,desc}, { new: true, runValidators: true});
     } catch (e) {
-        return console.log(e);
+        console.log(e);
+        return res.status(500).json({message: "Internal server error"});
     }
 
     if(!blog){
-        return res.status(500).json({message : "Unable to update"})
+        return res.status(404).json({message : "Blog not found"})
     }
     
     return res.status(200).json({blog});
@@ -119,14 +114,15 @@ const getById = async (req,res,next) =>{
     let blog;
 
     try{
-        blog = await Blog.findById(id);
+        blog = await Blog.findById(id).populate('user');
     }
     catch(e){
-        return console.log(e);
+        console.log(e);
+        return res.status(500).json({message: "Internal server error"});
     }
 
     if(!blog){
-        return res.status(500).json({ message : "not found"});
+        return res.status(404).json({ message : "Blog not found"});
     }
     
     return res.status(200).json({blog});
@@ -135,6 +131,11 @@ const getById = async (req,res,next) =>{
 const deleteBlog = async (req, res, next) => {
 
     const id = req.params.id;
+    
+    // Check if ID is valid
+    if (!id || id === 'undefined') {
+        return res.status(400).json({ message: "Invalid blog ID" });
+    }
     
     try {
         const blog = await Blog.findByIdAndDelete(id).populate('user');
@@ -145,8 +146,10 @@ const deleteBlog = async (req, res, next) => {
 
         // Remove the blog from the user's blogs array
         const user = blog.user;
-        user.blogs.pull(blog);
-        await user.save();
+        if (user) {
+            user.blogs.pull(blog);
+            await user.save();
+        }
 
         return res.status(200).json({ message: "Successfully deleted" });
 

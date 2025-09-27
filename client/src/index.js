@@ -9,7 +9,13 @@ import { store } from './store';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
-    <BrowserRouter basename="/BlogApp/Client">
+    <BrowserRouter 
+      basename="/BlogApp/Client"
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true
+      }}
+    >
       <Provider store={store}>
         <App />
       </Provider>

@@ -5,7 +5,6 @@ const authSlice = createSlice({
   initialState: { isLoggedIn: false },
   reducers: {
     login(state) {
-      console.log("updating");
       state.isLoggedIn = true;
     },
     logout(state) {

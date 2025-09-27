@@ -14,15 +14,17 @@ import { useDispatch, useSelector } from "react-redux";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import { lightTheme, darkTheme } from "../utils/theme";
+import { useStyles } from "./utils";
 
 const Header = () => {
+  const classes = useStyles();
   const dispatch = useDispatch();
   const isDark = useSelector((state) => state.theme.isDarkmode);
   const theme = isDark ? darkTheme : lightTheme;
 
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn);
 
-  const [value, setValue] = useState();
+  const [value, setValue] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -69,15 +71,51 @@ const Header = () => {
   };
 
   return (
-    <AppBar position="sticky" sx={{ background: `${theme.bg}` }}>
-      <Toolbar>
-        <Typography variant="h4">BlogsApp</Typography>
+    <AppBar 
+      position="sticky" 
+      sx={{ 
+        background: theme.gradient,
+        backdropFilter: 'blur(10px)',
+        boxShadow: theme.shadow,
+        borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+      }}
+    >
+      <Toolbar sx={{ minHeight: '70px' }}>
+        <Typography 
+          variant="h4" 
+          className={classes.font}
+          sx={{ 
+            fontWeight: 700,
+            background: isDark ? theme.gradientPrimary : theme.gradientAccent,
+            backgroundClip: 'text',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+          }}
+        >
+          Blogging Platform
+        </Typography>
         {isLoggedIn && (
           <Box display="flex" marginLeft={"auto"} marginRight="auto">
             <Tabs
               textColor="inherit"
               value={value}
               onChange={handleTabChange}
+              sx={{
+                '& .MuiTab-root': {
+                  minWidth: 120,
+                  fontSize: '16px',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  borderRadius: '8px',
+                  margin: '0 4px',
+                  '&:hover': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                  },
+                },
+                '& .Mui-selected': {
+                  backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                },
+              }}
             >
               <Tab LinkComponent={Link} to="/blogs" label="All Blogs" />
               <Tab LinkComponent={Link} to="/myBlogs" label="My Blogs" />
@@ -85,27 +123,39 @@ const Header = () => {
             </Tabs>
           </Box>
         )}
-        <Box display="flex" marginLeft="auto">
+        <Box display="flex" marginLeft="auto" alignItems="center">
           {!isLoggedIn && (
             <>
               <Button
                 onClick={handleLoginClick}
+                className={classes.button}
                 sx={{
                   margin: 1,
                   fontWeight: "bold",
                   color: "white",
-                  borderRadius: 10,
+                  backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                  backdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  '&:hover': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                  },
                 }}
               >
                 Login
               </Button>
               <Button
                 onClick={handleSignupClick}
+                className={classes.button}
                 sx={{
                   margin: 1,
                   fontWeight: "bold",
                   color: "white",
-                  borderRadius: 10,
+                  backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                  backdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(255, 255, 255, 0.3)',
+                  '&:hover': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+                  },
                 }}
               >
                 SignUp
@@ -119,7 +169,14 @@ const Header = () => {
               LinkComponent={Link}
               to="/login"
               variant="contained"
-              sx={{ margin: 1, borderRadius: 10 }}
+              className={classes.button}
+              sx={{ 
+                margin: 1,
+                backgroundColor: '#ff6b6b',
+                '&:hover': {
+                  backgroundColor: '#ff5252',
+                },
+              }}
               color="warning"
             >
               Logout
@@ -128,12 +185,23 @@ const Header = () => {
           <div
             onClick={handleDarkModeToggle}
             style={{
-              alignContent: "center",
-              padding: "10px 0",
-              cursor: "pointer",
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '12px',
+              margin: '0 8px',
+              cursor: 'pointer',
+              borderRadius: '50%',
+              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+              backdropFilter: 'blur(10px)',
+              transition: 'all 0.3s ease',
+              '&:hover': {
+                backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                transform: 'scale(1.1)',
+              },
             }}
           >
-            {isDark ? <LightModeIcon /> : <DarkModeIcon />}
+            {isDark ? <LightModeIcon sx={{ color: '#fff' }} /> : <DarkModeIcon sx={{ color: '#fff' }} />}
           </div>
         </Box>
       </Toolbar>

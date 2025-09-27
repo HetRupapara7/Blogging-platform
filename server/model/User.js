@@ -20,7 +20,7 @@ const userSchema = new Schema({
         minlength: 6
     },
 
-    blogs: [{ type: mongoose.Types.ObjectId, ref: "Blog", required: true }],
+    blogs: [{ type: mongoose.Types.ObjectId, ref: "Blog" }],
 })
 
 module.exports =  mongoose.model("User", userSchema);
